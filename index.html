@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Loop Habit Tracker</title>
+<meta name="claude:search" content="A simple habit tracker in the style of Loop Habit Tracker. Check off daily habits on a grid of recent days, see a habit score, streaks, history heatmap and charts. Supports yes/no and measurable habits, custom frequencies, notes, dark mode, and export. Works offline when installed to the iPhone Home Screen.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Loop">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#212121">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#fafafa;--card:#fff;--tx:#212121;--sub:#757575;--line:#e0e0e0;--bar:#212121;--bartx:#fff;--ring:#e0e0e0;--none:#bdbdbd;--fab:#F57C00;--sheet:#fff}
+[data-theme=dark]{--bg:#121212;--card:#1e1e1e;--tx:#eeeeee;--sub:#9e9e9e;--line:#333;--bar:#000;--bartx:#fff;--ring:#3a3a3a;--none:#555;--sheet:#2a2a2a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;font-size:16px;color:var(--tx);background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 2px;width:100%;outline:none;border-radius:0}
+input:focus,textarea:focus,select:focus{border-bottom-color:var(--fab)}
+select{background:var(--card)}
+#app{max-width:620px;margin:0 auto;min-height:100dvh;position:relative;padding-bottom:96px}
+.tb{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bartx);padding-top:env(safe-area-inset-top)}
+.tbr{display:flex;align-items:center;height:56px;padding:0 4px 0 16px}
+.tbr h1{flex:1;font-size:20px;font-weight:500;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:inherit}
+.ib:active{background:rgba(255,255,255,.15)}
+.ib.on{color:#FFB74D}
+.hd{display:flex;align-items:center;height:44px;padding:0 8px 0 12px;font-size:12px;color:#ddd}
+.hd .sp{flex:1}
+.hd .d{width:44px;text-align:center;line-height:1.15}
+.hd .d b{display:block;font-size:15px;font-weight:500;color:#fff}
+.hd .d.t b{color:#FFB74D}
+.arr{width:28px;height:36px;color:#bbb;font-size:20px}
+.row{display:flex;align-items:center;min-height:56px;padding:0 8px 0 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.row.arch{opacity:.5}
+.row .nm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:56px;text-align:left}
+.row .nm span{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.cell{width:44px;height:56px;display:flex;align-items:center;justify-content:center;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cell span.n{font-size:13px;font-weight:600}
+.cell i{position:absolute;top:14px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--sub)}
+.mv{display:flex}
+.mv button{width:44px;height:44px;font-size:18px;color:var(--sub)}
+.fab{position:fixed;right:max(20px,calc(50vw - 290px));bottom:calc(24px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--fab);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:6}
+.empty{text-align:center;color:var(--sub);padding:80px 32px;line-height:1.5}
+.empty b{display:block;font-size:18px;color:var(--tx);margin-bottom:6px;font-weight:500}
+.card{background:var(--card);margin:12px;border-radius:6px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.card h3{margin:0 0 10px;font-size:16px;font-weight:500}
+.ov{display:flex;align-items:center;gap:12px}
+.ov .big{flex:0 0 auto}
+.stats{flex:1;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.stats b{display:block;font-size:19px;font-weight:500}
+.stats small{color:var(--sub);font-size:12px}
+.q{color:var(--sub);margin:2px 16px 0;font-size:14px}
+.seg-row{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.pill{padding:5px 11px;border-radius:14px;font-size:13px;color:var(--sub);border:1px solid var(--line)}
+.pill.on{color:#fff;border-color:transparent}
+.hm{display:flex;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.hm .wd{display:flex;flex-direction:column;gap:3px;padding-top:17px;margin-right:6px;position:sticky;left:0;background:var(--card);z-index:1}
+.hm .wd span{height:16px;line-height:16px;font-size:10px;color:var(--sub)}
+.wk{display:flex;flex-direction:column;gap:3px;margin-right:3px}
+.wk em{height:14px;font-size:10px;font-style:normal;color:var(--sub);white-space:nowrap;overflow:visible;width:16px}
+.wk button{width:16px;height:16px;border-radius:3px;background:var(--ring)}
+.wk button.t{outline:2px solid var(--sub);outline-offset:-1px}
+.wk div.e{width:16px;height:16px}
+.st{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px;color:var(--sub)}
+.st .l{width:96px;flex:none}
+.st .b{height:22px;border-radius:3px;color:#fff;font-size:12px;line-height:22px;padding:0 6px;min-width:26px;text-align:right}
+.bars{display:flex;align-items:flex-end;justify-content:space-between;height:100px;gap:6px}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--sub);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bars div i{display:block;border-radius:3px 3px 0 0;margin-bottom:3px}
+.note{padding:8px 0;border-top:1px solid var(--line);font-size:14px;text-align:left;display:block;width:100%}
+.note small{color:var(--sub);display:block}
+#modal{display:none}
+#modal.on{display:block}
+.back{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:620px;max-height:88dvh;overflow:auto;background:var(--sheet);z-index:21;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 12px;font-size:18px;font-weight:500}
+.sheet p{margin:0 0 12px;color:var(--sub);line-height:1.4}
+.mi{display:block;width:100%;text-align:left;padding:13px 2px;font-size:16px;border-bottom:1px solid var(--line)}
+.mi.r{color:#E53935}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.btn{padding:10px 18px;border-radius:6px;font-weight:600;color:var(--fab)}
+.btn.p{background:var(--fab);color:#fff}
+.btn.big{display:block;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;color:var(--tx);font-weight:500}
+.btn.big small{display:block;color:var(--sub);font-weight:400;margin-top:2px}
+.seg{display:inline-block}
+.seg input{display:none}
+.seg span{display:inline-block;padding:9px 16px;border:1px solid var(--line);margin-right:-1px;font-size:14px}
+.seg input:checked+span{background:var(--fab);color:#fff;border-color:var(--fab)}
+.form{padding:8px 16px}
+.form label{display:block;font-size:12px;color:var(--sub);margin-top:16px}
+.pal{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:8px}
+.pal button{aspect-ratio:1;border-radius:50%}
+.pal button.on{outline:3px solid var(--tx);outline-offset:2px}
+.two{display:flex;gap:12px}
+.two>div{flex:1}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.tg{width:44px;height:26px;border-radius:13px;background:var(--none);position:relative}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.tg.on{background:var(--fab)}
+.tg.on::after{left:21px}
+textarea.x{height:180px;border:1px solid var(--line);padding:8px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<script>
+//#LOGIC-START
+const PALETTE=['#D32F2F','#E64A19','#F57C00','#FFA000','#FBC02D','#AFB42B','#689F38','#388E3C','#00796B','#0097A7','#0288D1','#1976D2','#303F9F','#512DA8','#7B1FA2','#C2185B','#5D4037','#455A64','#757575','#9E9E9E'];
+const FREQ=[[1,1,'Every day'],[1,2,'Every 2 days'],[1,7,'Every week'],[2,7,'2 times per week'],[3,7,'3 times per week'],[4,7,'4 times per week'],[5,7,'5 times per week'],[1,14,'Every 2 weeks'],[1,30,'Once a month'],[0,0,'Custom...']];
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return fmt(d)};
+const today=()=>fmt(new Date());
+const diffDays=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+
+function isDone(h,e){
+  if(!e||e.skip) return false;
+  if(h.type==='yn') return !!e.v;
+  return h.tt===1 ? e.v<=h.target : e.v>=h.target;
+}
+function dayVal(h,d,t){
+  const e=h.entries[d];
+  if(h.type==='num'&&h.tt===1&&!e) return d===t?null:1;
+  if(!e||e.skip) return 0;
+  if(h.type==='yn') return e.v?1:0;
+  if(h.tt===1) return e.v<=h.target?1:Math.max(0,1-(e.v-h.target)/Math.max(h.target,1e-9));
+  return Math.min(1,e.v/Math.max(h.target,1e-9));
+}
+// Habit score: exponential smoothing as in Loop (half-life ~13 days scaled by frequency)
+function scoreSeries(h){
+  const keys=Object.keys(h.entries).sort();
+  if(!keys.length) return [];
+  const t=today(), start=keys[0];
+  if(start>t) return [];
+  const f=h.num/h.den, m=Math.pow(0.5,Math.sqrt(f)/13);
+  const dates=[], vals=[];
+  for(let d=start;d<=t;d=addDays(d,1)){dates.push(d);const e=h.entries[d];vals.push(e&&e.skip?'skip':dayVal(h,d,t));}
+  const out=[];let prev=0;
+  for(let i=0;i<dates.length;i++){
+    let v=vals[i];
+    if(v==='skip'||v===null){out.push({d:dates[i],s:prev});continue;}
+    if(h.den>1&&h.type==='yn'){
+      let tot=0;
+      for(let j=Math.max(0,i-h.den+1);j<=i;j++) if(typeof vals[j]==='number') tot+=vals[j];
+      // days before first entry count as unchecked
+      v=Math.min(1,tot/h.num);
+    }
+    prev=prev*m+v*(1-m);
+    out.push({d:dates[i],s:prev});
+  }
+  return out;
+}
+function scoreNow(h){const s=scoreSeries(h);return s.length?s[s.length-1].s:0}
+function streaks(h){
+  const keys=Object.keys(h.entries).sort(), t=today(), list=[];
+  if(!keys.length) return list;
+  if(h.den===1||h.type==='num'){
+    let cur=null;
+    for(let d=keys[0];d<=t;d=addDays(d,1)){
+      const e=h.entries[d];
+      if(e&&e.skip) continue;
+      if(isDone(h,e)){ if(!cur) cur={start:d,end:d,len:1}; else {cur.end=d;cur.len++;} }
+      else if(cur&&d!==t){list.push(cur);cur=null;}
+    }
+    if(cur) list.push(cur);
+  } else {
+    const gap=Math.ceil(h.den/h.num);
+    let cur=null;
+    for(const k of keys){
+      if(!isDone(h,h.entries[k])) continue;
+      if(cur&&diffDays(k,cur.end)<=gap){cur.end=k;cur.len++;}
+      else {if(cur)list.push(cur);cur={start:k,end:k,len:1};}
+    }
+    if(cur) list.push(cur);
+  }
+  return list;
+}
+function currentStreak(h){
+  const l=streaks(h); if(!l.length) return 0;
+  const last=l[l.length-1], gap=(h.den===1||h.type==='num')?1:Math.ceil(h.den/h.num);
+  return diffDays(today(),last.end)<=gap?last.len:0;
+}
+function totalDone(h){return Object.values(h.entries).filter(e=>isDone(h,e)).length}
+function freqText(h){
+  const n=h.num,d=h.den;
+  if(n===1&&d===1) return 'Every day';
+  if(n===1&&d===7) return 'Every week';
+  if(d===7) return n+' times per week';
+  if(d===30) return n===1?'Once a month':n+' times per month';
+  if(n===1) return 'Every '+d+' days';
+  return n+' times in '+d+' days';
+}
+function bucketKey(d,unit,ws){
+  if(unit==='day') return d;
+  if(unit==='week'){const dow=(parse(d).getDay()-ws+7)%7;return addDays(d,-dow);}
+  if(unit==='month') return d.slice(0,7);
+  if(unit==='quarter') return d.slice(0,4)+'Q'+(Math.floor((+d.slice(5,7)-1)/3)+1);
+  return d.slice(0,4);
+}
+function buckets(h,unit,ws,N){
+  const s=scoreSeries(h), map=new Map();
+  for(const p of s){const k=bucketKey(p.d,unit,ws);const o=map.get(k)||{k,sum:0,n:0};o.sum+=p.s;o.n++;map.set(k,o);}
+  return [...map.values()].map(o=>({k:o.k,v:o.sum/o.n})).slice(-N);
+}
+//#LOGIC-END
+
+const KEY='loop-habits-v1';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+let S={habits:[],settings:{theme:'auto',weekStart:0,reverse:false,sort:'manual',hideCompleted:false,showArchived:false}};
+let V={screen:'list',id:null,offset:0,reorder:false,form:null,unit:'week',day:today()};
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.habits)){S.habits=o.habits;Object.assign(S.settings,o.settings||{});}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=s=>document.querySelector(s);
+const APP=$('#app'),M=$('#modal');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=id=>S.habits.find(h=>h.id===id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const short=v=>v>=1000?(v/1000).toFixed(1)+'k':(Number.isInteger(v)?String(v):v.toFixed(1));
+const IC={
+  check:'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  x:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  skip:'<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 7l5 5-5 5M12 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  back:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'
+};
+function ring(p,color,size){size=size||30;const r=size/2-3,c=2*Math.PI*r,h=size/2;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="var(--ring)" stroke-width="3"/><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c*Math.max(0.001,p)).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${h} ${h})"/></svg>`;}
+
+// ---------- theme ----------
+function applyTheme(){
+  const t=S.settings.theme;
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme=dark?'dark':'light';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+
+// ---------- list screen ----------
+function visibleCols(){return Math.max(1,Math.min(12,Math.floor((Math.min(innerWidth,620)-150)/44)))}
+function sortedHabits(){
+  let l=S.habits.filter(h=>S.settings.showArchived||!h.archived);
+  const t=today();
+  if(S.settings.hideCompleted) l=l.filter(h=>{const e=h.entries[t];return !(isDone(h,e))});
+  const so=S.settings.sort;
+  const sc=new Map(l.map(h=>[h.id,scoreNow(h)]));
+  if(so==='name') l=l.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  else if(so==='color') l=l.slice().sort((a,b)=>PALETTE.indexOf(a.color)-PALETTE.indexOf(b.color));
+  else if(so==='score') l=l.slice().sort((a,b)=>sc.get(b.id)-sc.get(a.id));
+  l=l.slice().sort((a,b)=>(a.archived?1:0)-(b.archived?1:0));
+  return {list:l,sc};
+}
+function cellHTML(h,d){
+  const e=h.entries[d];let inner;
+  if(e&&e.skip) inner=`<span style="color:var(--none)">${IC.skip}</span>`;
+  else if(h.type==='yn') inner=(e&&e.v)?`<span style="color:${h.color}">${IC.check}</span>`:`<span style="color:var(--none)">${IC.x}</span>`;
+  else {const v=e?e.v:0;const ok=isDone(h,e);inner=`<span class="n" style="color:${ok?h.color:(v>0?h.color:'var(--none)')};opacity:${ok||!v?1:.65}">${short(v)}</span>`;}
+  return `<button class="cell" data-a="cell" data-id="${h.id}" data-d="${d}" oncontextmenu="return false">${inner}${e&&e.note?'<i></i>':''}</button>`;
+}
+function renderList(){
+  const n=visibleCols(), t=today();
+  let dates=[];for(let i=0;i<n;i++)dates.push(addDays(t,-(V.offset+i)));
+  if(S.settings.reverse) dates.reverse();
+  const {list,sc}=sortedHabits();
+  const head=dates.map(d=>{const dt=parse(d);return `<div class="d ${d===t?'t':''}">${DOW[dt.getDay()].toUpperCase()}<b>${dt.getDate()}</b></div>`}).join('');
+  const rows=list.map((h,i)=>{
+    const cells=V.reorder?`<div class="mv"><button data-a="up" data-id="${h.id}">▲</button><button data-a="down" data-id="${h.id}">▼</button></div>`:dates.map(d=>cellHTML(h,d)).join('');
+    return `<div class="row ${h.archived?'arch':''}"><button class="nm" data-a="open" data-id="${h.id}">${ring(sc.get(h.id)||0,h.color)}<span style="color:${h.color}">${esc(h.name)}</span></button>${cells}</div>`;
+  }).join('');
+  const empty=!list.length?`<div class="empty"><b>${S.habits.length?'Nothing to show':'You have no habits yet'}</b>${S.habits.length?'All habits are hidden by the current filter.':'Tap the + button to create your first habit.'}</div>`:'';
+  APP.innerHTML=`<div class="tb"><div class="tbr"><h1>Loop Habit Tracker</h1><button class="ib ${S.settings.hideCompleted?'on':''}" data-a="hideDone" aria-label="Hide completed">${IC.eye}</button><button class="ib" data-a="menu" aria-label="Menu">${IC.dots}</button></div>
+  <div class="hd"><div class="sp" style="text-align:right"><button class="arr" data-a="older">‹</button><button class="arr" data-a="newer" style="visibility:${V.offset?'visible':'hidden'}">›</button></div>${head}</div></div>
+  <div id="list">${rows}${empty}</div><button class="fab" data-a="add" aria-label="Add habit">${IC.plus}</button>`;
+}
+
+// ---------- detail screen ----------
+function chartSVG(h){
+  const N={day:30,week:20,month:12,quarter:8,year:6}[V.unit];
+  const b=buckets(h,V.unit,S.settings.weekStart,N);
+  if(!b.length) return '<p class="q" style="margin:10px 0">No data yet. Check off a few days first.</p>';
+  const W=320,H=150,L=30,R=8,T=8,B=22,iw=W-L-R,ih=H-T-B;
+  const x=i=>L+(b.length===1?iw/2:i*iw/(b.length-1)), y=v=>T+ih*(1-v);
+  let g='';[0,.5,1].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${y(v)+4}" font-size="10" fill="var(--sub)" text-anchor="end">${v*100}%</text>`});
+  const pts=b.map((p,i)=>`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const area=b.length>1?`<polygon points="${x(0)},${y(0)} ${pts} ${x(b.length-1)},${y(0)}" fill="${h.color}" opacity=".18"/>`:'';
+  const lab=p=>{const u=V.unit;if(u==='day')return p.k.slice(8);if(u==='week')return +p.k.slice(8)+'/'+ +p.k.slice(5,7);if(u==='month')return MON[+p.k.slice(5,7)-1];return p.k.slice(u==='quarter'?4:0);};
+  const step=Math.ceil(b.length/6);
+  const xl=b.map((p,i)=>i%step===0?`<text x="${x(i)}" y="${H-6}" font-size="10" fill="var(--sub)" text-anchor="middle">${esc(lab(p))}</text>`:'').join('');
+  const dots=b.length<=40?b.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="2.6" fill="${h.color}"/>`).join(''):'';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}${area}<polyline points="${pts}" fill="none" stroke="${h.color}" stroke-width="2.2" stroke-linejoin="round"/>${dots}${xl}</svg>`;
+}
+function heatHTML(h){
+  const ws=S.settings.weekStart,t=today(),weeks=30;
+  const dow=(parse(t).getDay()-ws+7)%7, last=addDays(t,-dow), first=addDays(last,-7*(weeks-1));
+  let cols='';
+  for(let w=0;w<weeks;w++){
+    const st=addDays(first,7*w);let cells='';
+    let label=w===0?MON[+st.slice(5,7)-1]:'';
+    for(let i=0;i<7;i++){
+      const d=addDays(st,i);
+      if(d.slice(8)==='01')label=MON[+d.slice(5,7)-1];
+      if(d>t){cells+='<div class="e"></div>';continue;}
+      const e=h.entries[d];let st2='';
+      if(e&&e.skip) st2=`background:${h.color};opacity:.3`;
+      else if(h.type==='yn') st2=(e&&e.v)?`background:${h.color}`:'';
+      else if(e&&e.v>0) st2=`background:${h.color};opacity:${Math.max(.3,Math.min(1,e.v/Math.max(h.target,1e-9)))}`;
+      cells+=`<button class="${d===t?'t':''}" style="${st2}" data-a="cell" data-id="${h.id}" data-d="${d}"></button>`;
+    }
+    cols+=`<div class="wk"><em>${label}</em>${cells}</div>`;
+  }
+  const wd=[0,1,2,3,4,5,6].map(i=>`<span>${DOW[(ws+i)%7][0]}</span>`).join('');
+  return `<div class="hm" id="hm"><div class="wd">${wd}</div>${cols}</div>`;
+}
+function renderDetail(){
+  const h=byId(V.id);if(!h){V.screen='list';return render();}
+  const s=scoreSeries(h), cur=s.length?s[s.length-1].s:0, t=today();
+  const at=n=>{const d=addDays(t,-n);const p=s.find(x=>x.d===d);return p?p.s:0};
+  const mo=cur-at(30), yr=cur-at(365);
+  const sg=h.type==='yn'||true?streaks(h).slice().sort((a,b)=>b.len-a.len).slice(0,5):[];
+  const mx=sg.length?sg[0].len:1;
+  const sd=d=>{const x=parse(d);return x.getDate()+' '+MON[x.getMonth()]};
+  const strk=sg.length?sg.map(r=>`<div class="st"><div class="l">${sd(r.start)} – ${sd(r.end)}</div><div class="b" style="background:${h.color};width:${Math.max(12,r.len/mx*100)}%">${r.len}</div></div>`).join(''):'<p class="q" style="margin:4px 0">No streaks yet.</p>';
+  const cnt=[0,0,0,0,0,0,0];
+  for(const k in h.entries) if(isDone(h,h.entries[k])) cnt[parse(k).getDay()]++;
+  const cm=Math.max(1,...cnt), ws=S.settings.weekStart;
+  const fr=[0,1,2,3,4,5,6].map(i=>{const di=(ws+i)%7;return `<div><i style="background:${h.color};height:${cnt[di]/cm*80}px"></i>${cnt[di]}<br>${DOW[di][0]}</div>`}).join('');
+  const notes=Object.keys(h.entries).filter(k=>h.entries[k].note).sort().reverse().slice(0,20)
+    .map(k=>`<button class="note" data-a="cell-edit" data-id="${h.id}" data-d="${k}"><small>${sd(k)} ${parse(k).getFullYear()}</small>${esc(h.entries[k].note)}</button>`).join('');
+  const units=['day','week','month','quarter','year'].map(u=>`<button class="pill ${V.unit===u?'on':''}" ${V.unit===u?`style="background:${h.color}"`:''} data-a="unit" data-u="${u}">${u[0].toUpperCase()+u.slice(1)}</button>`).join('');
+  const sub=h.type==='num'?`${h.tt===1?'At most':'At least'} ${short(h.target)} ${esc(h.unit)} · ${freqText(h)}`:freqText(h);
+  const sign=v=>(v>=0?'+':'')+Math.round(v*100)+'%';
+  APP.innerHTML=`<div class="tb" style="background:${h.color}"><div class="tbr" style="padding-left:4px"><button class="ib" data-a="back">${IC.back}</button><h1>${esc(h.name)}</h1><button class="ib" data-a="edit" data-id="${h.id}">${IC.edit}</button><button class="ib" data-a="dmenu" data-id="${h.id}">${IC.dots}</button></div></div>
+  <div class="q">${h.question?esc(h.question)+'<br>':''}${esc(sub)}</div>
+  <div class="card"><h3 style="color:${h.color}">Overview</h3><div class="ov"><div class="big">${ring(cur,h.color,64)}</div><div class="stats"><div><b>${Math.round(cur*100)}%</b><small>Score</small></div><div><b>${sign(mo)}</b><small>Month</small></div><div><b>${sign(yr)}</b><small>Year</small></div><div><b>${totalDone(h)}</b><small>Total</small></div></div></div>
+  <div class="st" style="margin-top:12px"><div class="l">Current streak</div><b style="color:var(--tx)">${currentStreak(h)}</b></div></div>
+  <div class="card"><h3 style="color:${h.color}">Score</h3><div class="seg-row">${units}</div>${chartSVG(h)}</div>
+  <div class="card"><h3 style="color:${h.color}">History</h3>${heatHTML(h)}</div>
+  <div class="card"><h3 style="color:${h.color}">Best streaks</h3>${strk}</div>
+  <div class="card"><h3 style="color:${h.color}">Frequency</h3><div class="bars">${fr}</div></div>
+  ${(h.desc||notes)?`<div class="card"><h3 style="color:${h.color}">Notes</h3>${h.desc?`<p style="margin:0 0 8px;white-space:pre-wrap">${esc(h.desc)}</p>`:''}${notes}</div>`:''}`;
+  setTimeout(()=>{const e=$('#hm');if(e)e.scrollLeft=e.scrollWidth},0);
+}
+
+// ---------- form ----------
+function renderForm(){
+  const f=V.form, h=f.h;
+  const fi=FREQ.findIndex(x=>x[0]===h.num&&x[1]===h.den);
+  const cust=fi<0||FREQ[fi][0]===0;
+  const opts=FREQ.map((x,i)=>`<option value="${i}" ${(cust?i===FREQ.length-1:i===fi)?'selected':''}>${x[2]}</option>`).join('');
+  const pal=PALETTE.map(c=>`<button type="button" data-a="pick" data-c="${c}" class="${c===h.color?'on':''}" style="background:${c}"></button>`).join('');
+  const num=h.type==='num'?`<div class="two"><div><label>Target</label><input id="f-target" type="number" inputmode="decimal" step="any" value="${h.target}"></div><div><label>Unit</label><input id="f-unit" value="${esc(h.unit)}" placeholder="e.g. miles"></div></div>
+  <label>Target type</label><select id="f-tt"><option value="0" ${h.tt!==1?'selected':''}>At least</option><option value="1" ${h.tt===1?'selected':''}>At most</option></select>`:'';
+  APP.innerHTML=`<div class="tb"><div class="tbr" style="padding-left:4px"><button class="ib" data-a="cancel">${IC.back}</button><h1>${f.isNew?'Create habit':'Edit habit'}</h1><button class="btn" style="color:#fff" data-a="saveHabit">SAVE</button></div></div>
+  <div class="form"><label>Name</label><input id="f-name" value="${esc(h.name)}" placeholder="e.g. Exercise" autocomplete="off">
+  <label>Question</label><input id="f-q" value="${esc(h.question)}" placeholder="e.g. Did you exercise today?" autocomplete="off">
+  <label>Color</label><div class="pal" id="pal">${pal}</div>
+  ${num}
+  <label>Frequency</label><select id="f-freq" data-a="freqsel">${opts}</select>
+  <div class="two" id="f-cust" style="display:${cust?'flex':'none'}"><div><label>Times</label><input id="f-n" type="number" inputmode="numeric" min="1" value="${h.num}"></div><div><label>In how many days</label><input id="f-d" type="number" inputmode="numeric" min="1" value="${h.den}"></div></div>
+  <label>Notes</label><textarea id="f-desc" rows="3">${esc(h.desc)}</textarea></div>`;
+  F_COLOR=h.color;
+}
+let F_COLOR=PALETTE[11];
+function newHabit(type){
+  return {id:uid(),name:'',question:'',desc:'',color:PALETTE[Math.floor(Math.random()*PALETTE.length)],type,num:1,den:1,target:type==='num'?1:1,unit:'',tt:0,archived:false,created:today(),entries:{}};
+}
+function saveForm(){
+  const f=V.form,h=f.h;
+  const name=$('#f-name').value.trim();
+  if(!name){$('#f-name').focus();$('#f-name').style.borderBottomColor='#E53935';return;}
+  h.name=name;h.question=$('#f-q').value.trim();h.desc=$('#f-desc').value.trim();h.color=F_COLOR;
+  if(h.type==='num'){h.target=Math.max(0,parseFloat($('#f-target').value)||1);h.unit=$('#f-unit').value.trim();h.tt=+$('#f-tt').value;}
+  const i=+$('#f-freq').value;
+  if(FREQ[i][0]===0){h.num=Math.max(1,parseInt($('#f-n').value)||1);h.den=Math.max(1,parseInt($('#f-d').value)||1);if(h.num>h.den)h.num=h.den;}
+  else{h.num=FREQ[i][0];h.den=FREQ[i][1];}
+  if(f.isNew)S.habits.push(h);else{const i=S.habits.findIndex(x=>x.id===h.id);if(i>=0)S.habits[i]=h;}
+  save();V.screen=f.isNew?'list':'detail';V.id=h.id;V.form=null;render();
+}
+
+// ---------- settings ----------
+function segs(k,opts){return opts.map(o=>`<label class="seg"><input type="radio" name="${k}" ${String(S.settings[k])===String(o[0])?'checked':''} data-a="set" data-k="${k}" data-v="${o[0]}"><span>${o[1]}</span></label>`).join('')}
+function renderSettings(){
+  const st=S.settings;
+  APP.innerHTML=`<div class="tb"><div class="tbr" style="padding-left:4px"><button class="ib" data-a="back">${IC.back}</button><h1>Settings</h1></div></div>
+  <div class="form"><label>Theme</label><div style="margin-top:6px">${segs('theme',[['auto','Auto'],['light','Light'],['dark','Dark']])}</div>
+  <label>First day of week</label><div style="margin-top:6px">${segs('weekStart',[[0,'Sunday'],[1,'Monday'],[6,'Saturday']])}</div>
+  <label>Sort habits by</label><div style="margin-top:6px">${segs('sort',[['manual','Manual'],['name','Name'],['color','Color'],['score','Score']])}</div>
+  <div class="sw" style="margin-top:12px"><span>Show newest day on the right</span><button class="tg ${st.reverse?'on':''}" data-a="tog" data-k="reverse"></button></div>
+  <div class="sw"><span>Show archived habits</span><button class="tg ${st.showArchived?'on':''}" data-a="tog" data-k="showArchived"></button></div>
+  <div class="sw"><span>Hide completed today</span><button class="tg ${st.hideCompleted?'on':''}" data-a="tog" data-k="hideCompleted"></button></div>
+  <button class="mi" data-a="export">Export data</button><button class="mi" data-a="import">Import data</button><button class="mi r" data-a="wipe">Delete all data</button>
+  <p style="margin-top:20px;font-size:13px;color:var(--sub)">Data is stored only on this device, inside this app.</p></div>`;
+}
+
+// ---------- sheets ----------
+function sheet(html){M.innerHTML=`<div class="back" data-a="closeSheet"></div><div class="sheet">${html}</div>`;M.className='on';}
+function closeSheet(){M.className='';M.innerHTML='';}
+let CB=null;
+function confirmSheet(title,text,label,fn){CB=fn;sheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button class="btn" data-a="closeSheet">Cancel</button><button class="btn p" data-a="confirmYes">${esc(label)}</button></div>`);}
+function openEntry(h,d){
+  const e=h.entries[d]||{};
+  const dt=parse(d), title=DOW[dt.getDay()]+', '+dt.getDate()+' '+MON[dt.getMonth()]+' '+dt.getFullYear();
+  let body;
+  if(h.type==='yn'){
+    const st=e.skip?'skip':(e.v?'yes':'no');
+    body=`<div style="margin-bottom:8px">${[['yes','Yes'],['skip','Skip'],['no','No']].map(o=>`<label class="seg"><input type="radio" name="st" value="${o[0]}" ${st===o[0]?'checked':''}><span>${o[1]}</span></label>`).join('')}</div>`;
+  } else {
+    body=`<label style="font-size:12px;color:var(--sub)">${esc(h.unit||'Value')} (${h.tt===1?'at most':'at least'} ${short(h.target)})</label><input id="e-val" type="number" inputmode="decimal" step="any" value="${e.v!=null&&!e.skip?e.v:''}" placeholder="0">
+    <div class="sw"><span>Skip this day</span><button class="tg ${e.skip?'on':''}" id="e-skip" data-a="tgskip"></button></div>`;
+  }
+  sheet(`<h2>${esc(h.name)}</h2><p>${title}</p>${body}<label style="font-size:12px;color:var(--sub);display:block;margin-top:14px">Note</label><textarea id="e-note" rows="3">${esc(e.note||'')}</textarea><div class="btns"><button class="btn" data-a="closeSheet">Cancel</button><button class="btn p" data-a="saveEntry" data-id="${h.id}" data-d="${d}">Save</button></div>`);
+}
+function saveEntry(h,d){
+  const note=$('#e-note').value.trim();let e;
+  if(h.type==='yn'){
+    const st=(M.querySelector('input[name=st]:checked')||{}).value;
+    e=st==='yes'?{v:1,skip:false}:st==='skip'?{v:0,skip:true}:{v:0,skip:false};
+  } else {
+    const sk=$('#e-skip').classList.contains('on'),raw=$('#e-val').value;
+    e=sk?{v:0,skip:true}:(raw===''?{v:0,skip:false,none:true}:{v:parseFloat(raw)||0,skip:false});
+  }
+  if(note)e.note=note;
+  const empty=!note&&!e.skip&&(h.type==='yn'?!e.v:(e.none||false));
+  if(empty)delete h.entries[d];else{delete e.none;h.entries[d]=e;}
+  save();closeSheet();render();
+}
+function toggleCell(h,d){
+  if(h.type==='num'){openEntry(h,d);return;}
+  const e=h.entries[d];
+  if(e&&!e.skip&&e.v){if(e.note){e.v=0;}else delete h.entries[d];}
+  else h.entries[d]=Object.assign({},e||{},{v:1,skip:false});
+  save();render();
+}
+function exportSheet(kind){
+  let text,name,type;
+  if(kind==='csv'){
+    const dates=new Set();S.habits.forEach(h=>Object.keys(h.entries).forEach(k=>dates.add(k)));
+    const ds=[...dates].sort().reverse();
+    text='Date,'+S.habits.map(h=>'"'+h.name.replace(/"/g,'""')+'"').join(',')+'\n'+ds.map(d=>d+','+S.habits.map(h=>{const e=h.entries[d];return !e?'0':e.skip?'1':(h.type==='yn'?(e.v?'2':'0'):e.v)}).join(',')).join('\n');
+    name='loop-habits.csv';type='text/csv';
+  } else {text=JSON.stringify(S,null,1);name='loop-habits.json';type='application/json';}
+  EXP={text,name,type};
+  sheet(`<h2>Export data</h2><div class="seg-row"><button class="pill ${kind!=='csv'?'on':''}" style="${kind!=='csv'?'background:var(--fab)':''}" data-a="exportKind" data-k="json">Backup (JSON)</button><button class="pill ${kind==='csv'?'on':''}" style="${kind==='csv'?'background:var(--fab)':''}" data-a="exportKind" data-k="csv">Spreadsheet (CSV)</button></div><textarea class="x" id="x-t" readonly>${esc(text)}</textarea><div class="btns"><button class="btn" data-a="closeSheet">Close</button><button class="btn" data-a="copyExp">Copy</button><button class="btn p" data-a="dlExp">Download</button></div>`);
+}
+let EXP=null;
+function download(name,text,type){try{const b=new Blob([text],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}catch(e){}}
+function copyText(){
+  const t=$('#x-t');
+  try{navigator.clipboard.writeText(EXP.text).catch(()=>{t.select();document.execCommand('copy')});}catch(e){try{t.select();document.execCommand('copy')}catch(_){}}
+}
+function importSheet(){sheet(`<h2>Import data</h2><p>Paste a JSON backup exported from this app. This replaces all current data.</p><textarea class="x" id="x-i" placeholder="Paste backup here"></textarea><p id="x-err" style="color:#E53935;margin:8px 0 0"></p><div class="btns"><button class="btn" data-a="closeSheet">Cancel</button><button class="btn p" data-a="doImport">Import</button></div>`);}
+function doImport(){
+  try{
+    const o=JSON.parse($('#x-i').value);
+    if(!o||!Array.isArray(o.habits))throw 0;
+    o.habits.forEach(h=>{if(!h.id||!h.entries)throw 0;});
+    S.habits=o.habits;Object.assign(S.settings,o.settings||{});save();applyTheme();closeSheet();V={screen:'list',id:null,offset:0,reorder:false,form:null,unit:'week'};render();
+  }catch(e){$('#x-err').textContent='That does not look like a valid backup.';}
+}
+function mainMenu(){
+  const so=S.settings.sort;
+  sheet(`<button class="mi" data-a="reorder">${V.reorder?'Done reordering':'Reorder habits'}</button><button class="mi" data-a="sortmenu">Sort: ${so[0].toUpperCase()+so.slice(1)}</button><button class="mi" data-a="togarch">${S.settings.showArchived?'Hide archived habits':'Show archived habits'}</button><button class="mi" data-a="settings">Settings</button><button class="mi" data-a="export">Export data</button><button class="mi" data-a="about">About</button>`);
+}
+
+// ---------- actions ----------
+function move(id,dir){
+  const i=S.habits.findIndex(h=>h.id===id),j=i+dir;
+  if(i<0||j<0||j>=S.habits.length)return;
+  const t=S.habits[i];S.habits[i]=S.habits[j];S.habits[j]=t;save();render();
+}
+let lpFired=false;
+const A={
+  open(el){V.screen='detail';V.id=el.dataset.id;render();scrollTo(0,0)},
+  back(){V.screen='list';render();},
+  cell(el){if(lpFired){lpFired=false;return}const h=byId(el.dataset.id);if(h)toggleCell(h,el.dataset.d)},
+  'cell-edit'(el){const h=byId(el.dataset.id);if(h)openEntry(h,el.dataset.d)},
+  older(){V.offset+=visibleCols();render()},
+  newer(){V.offset=Math.max(0,V.offset-visibleCols());render()},
+  hideDone(){S.settings.hideCompleted=!S.settings.hideCompleted;save();render()},
+  menu(){mainMenu()},
+  closeSheet(){closeSheet()},
+  confirmYes(){const f=CB;CB=null;closeSheet();f&&f()},
+  add(){sheet(`<h2>Create habit</h2><button class="btn big" data-a="new" data-t="yn">Yes or No<small>Habits that you either do or don't, like waking up early.</small></button><button class="btn big" data-a="new" data-t="num">Measurable<small>Habits with a quantity, like miles run or pages read.</small></button>`)},
+  new(el){closeSheet();V.form={h:newHabit(el.dataset.t),isNew:true};V.screen='form';render();scrollTo(0,0)},
+  edit(el){closeSheet();const h=byId(el.dataset.id);V.form={h:JSON.parse(JSON.stringify(h)),isNew:false};
+    V.form.h.entries=h.entries;V.screen='form';render()},
+  cancel(){const isNew=V.form&&V.form.isNew;V.form=null;V.screen=(!isNew&&V.id&&byId(V.id))?'detail':'list';render()},
+  pick(el){F_COLOR=el.dataset.c;V.form.h.color=F_COLOR;document.querySelectorAll('#pal button').forEach(b=>b.classList.toggle('on',b.dataset.c===F_COLOR))},
+  freqsel(el){const i=+el.value;$('#f-cust').style.display=FREQ[i][0]===0?'flex':'none'},
+  saveHabit(){saveForm()},
+  dmenu(el){const h=byId(el.dataset.id);sheet(`<button class="mi" data-a="edit" data-id="${h.id}">Edit</button><button class="mi" data-a="archive" data-id="${h.id}">${h.archived?'Unarchive':'Archive'}</button><button class="mi r" data-a="delete" data-id="${h.id}">Delete</button>`)},
+  archive(el){const h=byId(el.dataset.id);h.archived=!h.archived;save();closeSheet();V.screen='list';render()},
+  delete(el){const id=el.dataset.id;confirmSheet('Delete habit?','This permanently deletes the habit and its history.','Delete',()=>{S.habits=S.habits.filter(h=>h.id!==id);save();V.screen='list';render()})},
+  unit(el){V.unit=el.dataset.u;const y=scrollY;render();scrollTo(0,y)},
+  reorder(){V.reorder=!V.reorder;closeSheet();render()},
+  up(el){move(el.dataset.id,-1)},down(el){move(el.dataset.id,1)},
+  sortmenu(){const so=S.settings.sort;sheet(['manual','name','color','score'].map(k=>`<button class="mi" data-a="setsort" data-k="${k}">${so===k?'✓ ':''}${k[0].toUpperCase()+k.slice(1)}</button>`).join(''))},
+  setsort(el){S.settings.sort=el.dataset.k;save();closeSheet();render()},
+  togarch(){S.settings.showArchived=!S.settings.showArchived;save();closeSheet();render()},
+  settings(){closeSheet();V.screen='settings';render()},
+  set(el){S.settings[el.dataset.k]=isNaN(+el.dataset.v)?el.dataset.v:+el.dataset.v;save();applyTheme();render()},
+  tog(el){S.settings[el.dataset.k]=!S.settings[el.dataset.k];save();render()},
+  tgskip(el){el.classList.toggle('on')},
+  saveEntry(el){const h=byId(el.dataset.id);if(h)saveEntry(h,el.dataset.d)},
+  export(){exportSheet('json')},exportKind(el){exportSheet(el.dataset.k)},
+  copyExp(){copyText()},dlExp(){download(EXP.name,EXP.text,EXP.type)},
+  import(){importSheet()},doImport(){doImport()},
+  wipe(){confirmSheet('Delete all data?','All habits and history on this device will be removed. This cannot be undone.','Delete all',()=>{S.habits=[];save();V.screen='list';render()})},
+  about(){sheet(`<h2>Loop Habit Tracker</h2><p>A small habit tracker for iPhone, modelled on the open-source Loop Habit Tracker for Android. Check off habits each day and watch your habit score grow: every repetition makes a habit stronger and every miss makes it weaker.</p><p>Tip: tap a day to check it, long-press a day to skip it or add a note.</p><div class="btns"><button class="btn p" data-a="closeSheet">OK</button></div>`)}
+};
+document.addEventListener('click',ev=>{
+  const el=ev.target.closest('[data-a]');if(!el)return;
+  if(el.tagName==='SELECT'||el.type==='radio')return;
+  const f=A[el.dataset.a];if(f){f(el,ev);}
+});
+document.addEventListener('change',ev=>{
+  const el=ev.target;if(!el.dataset||!el.dataset.a)return;
+  if(el.tagName==='SELECT'||el.type==='radio'){const f=A[el.dataset.a];if(f)f(el,ev);}
+});
+// long press on a day cell
+let lpT=null,lpX=0,lpY=0;
+document.addEventListener('pointerdown',ev=>{
+  const el=ev.target.closest('.cell,.wk button');if(!el||!el.dataset.d)return;
+  lpX=ev.clientX;lpY=ev.clientY;clearTimeout(lpT);
+  lpT=setTimeout(()=>{lpFired=true;const h=byId(el.dataset.id);if(h){if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}openEntry(h,el.dataset.d);}},480);
+});
+['pointerup','pointercancel','pointerleave'].forEach(n=>document.addEventListener(n,()=>{clearTimeout(lpT);if(lpFired)setTimeout(()=>{lpFired=false},400)}));
+document.addEventListener('pointermove',ev=>{if(Math.abs(ev.clientX-lpX)>8||Math.abs(ev.clientY-lpY)>8)clearTimeout(lpT)});
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest('.cell,.wk button'))ev.preventDefault()});
+// swipe on list to move through days
+let sx=0,sy=0;
+APP.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+APP.addEventListener('touchend',e=>{
+  if(V.screen!=='list'||!e.changedTouches.length)return;
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>70&&Math.abs(dy)<40&&!e.target.closest('.hm')){dx<0?A.newer():A.older();}
+},{passive:true});
+
+let LAST=null;
+function render(){
+  const y=(LAST===V.screen)?scrollY:0;LAST=V.screen;
+  draw();if(y)scrollTo(0,y);
+}
+function draw(){
+  if(V.screen==='detail')renderDetail();
+  else if(V.screen==='form')renderForm();
+  else if(V.screen==='settings')renderSettings();
+  else renderList();
+}
+addEventListener('resize',()=>{if(V.screen==='list')render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&V.day!==today()){V.day=today();render()}});
+applyTheme();render();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+</script>
+</body>
+</html>
