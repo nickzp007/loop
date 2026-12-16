@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Loop Habit Tracker</title>
-<meta name="claude:search" content="A simple habit tracker in the style of Loop Habit Tracker. Check off daily habits on a grid of recent days, see a habit score, streaks, history heatmap and charts. Supports yes/no and measurable habits, custom frequencies, notes, dark mode, and export. Works offline when installed to the iPhone Home Screen.">
+<title>Nikhil's Habit Tracker</title>
+<meta name="claude:search" content="A simple personal habit tracker. Check off daily habits on a grid of recent days, see a habit score, streaks, history heatmap and charts. Supports yes/no and measurable habits, custom frequencies, notes, dark mode, and export. Works offline when installed to the iPhone Home Screen.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Loop">
+<meta name="apple-mobile-web-app-title" content="Nikhil Habits">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#212121">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +25,7 @@ select{background:var(--card)}
 .tb{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bartx);padding-top:env(safe-area-inset-top)}
 .tbr{display:flex;align-items:center;height:56px;padding:0 4px 0 16px}
 .tbr h1{flex:1;font-size:20px;font-weight:500;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl{line-height:1.15}.ttl span{display:block;font-size:19px}.ttl small{display:block;font-size:10px;font-weight:400;color:#bdbdbd;overflow:hidden;text-overflow:ellipsis}
 .ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:inherit}
 .ib:active{background:rgba(255,255,255,.15)}
 .ib.on{color:#FFB74D}
@@ -278,7 +279,7 @@ function renderList(){
     return `<div class="row ${h.archived?'arch':''}"><button class="nm" data-a="open" data-id="${h.id}">${ring(sc.get(h.id)||0,h.color)}<span style="color:${h.color}">${esc(h.name)}</span></button>${cells}</div>`;
   }).join('');
   const empty=!list.length?`<div class="empty"><b>${S.habits.length?'Nothing to show':'You have no habits yet'}</b>${S.habits.length?'All habits are hidden by the current filter.':'Tap the + button to create your first habit.'}</div>`:'';
-  APP.innerHTML=`<div class="tb"><div class="tbr"><h1>Loop Habit Tracker</h1><button class="ib ${S.settings.hideCompleted?'on':''}" data-a="hideDone" aria-label="Hide completed">${IC.eye}</button><button class="ib" data-a="menu" aria-label="Menu">${IC.dots}</button></div>
+  APP.innerHTML=`<div class="tb"><div class="tbr"><h1 class="ttl"><span>Nikhil's Habit Tracker</span><small>Get healthy, wealthy and wise, one small step at a time</small></h1><button class="ib ${S.settings.hideCompleted?'on':''}" data-a="hideDone" aria-label="Hide completed">${IC.eye}</button><button class="ib" data-a="menu" aria-label="Menu">${IC.dots}</button></div>
   <div class="hd"><div class="sp" style="text-align:right"><button class="arr" data-a="older">‹</button><button class="arr" data-a="newer" style="visibility:${V.offset?'visible':'hidden'}">›</button></div>${head}</div></div>
   <div id="list">${rows}${empty}</div><button class="fab" data-a="add" aria-label="Add habit">${IC.plus}</button>`;
 }
@@ -447,8 +448,8 @@ function exportSheet(kind){
     const dates=new Set();S.habits.forEach(h=>Object.keys(h.entries).forEach(k=>dates.add(k)));
     const ds=[...dates].sort().reverse();
     text='Date,'+S.habits.map(h=>'"'+h.name.replace(/"/g,'""')+'"').join(',')+'\n'+ds.map(d=>d+','+S.habits.map(h=>{const e=h.entries[d];return !e?'0':e.skip?'1':(h.type==='yn'?(e.v?'2':'0'):e.v)}).join(',')).join('\n');
-    name='loop-habits.csv';type='text/csv';
-  } else {text=JSON.stringify(S,null,1);name='loop-habits.json';type='application/json';}
+    name='habits.csv';type='text/csv';
+  } else {text=JSON.stringify(S,null,1);name='habits.json';type='application/json';}
   EXP={text,name,type};
   sheet(`<h2>Export data</h2><div class="seg-row"><button class="pill ${kind!=='csv'?'on':''}" style="${kind!=='csv'?'background:var(--fab)':''}" data-a="exportKind" data-k="json">Backup (JSON)</button><button class="pill ${kind==='csv'?'on':''}" style="${kind==='csv'?'background:var(--fab)':''}" data-a="exportKind" data-k="csv">Spreadsheet (CSV)</button></div><textarea class="x" id="x-t" readonly>${esc(text)}</textarea><div class="btns"><button class="btn" data-a="closeSheet">Close</button><button class="btn" data-a="copyExp">Copy</button><button class="btn p" data-a="dlExp">Download</button></div>`);
 }
@@ -516,7 +517,7 @@ const A={
   copyExp(){copyText()},dlExp(){download(EXP.name,EXP.text,EXP.type)},
   import(){importSheet()},doImport(){doImport()},
   wipe(){confirmSheet('Delete all data?','All habits and history on this device will be removed. This cannot be undone.','Delete all',()=>{S.habits=[];save();V.screen='list';render()})},
-  about(){sheet(`<h2>Loop Habit Tracker</h2><p>A small habit tracker for iPhone, modelled on the open-source Loop Habit Tracker for Android. Check off habits each day and watch your habit score grow: every repetition makes a habit stronger and every miss makes it weaker.</p><p>Tip: tap a day to check it, long-press a day to skip it or add a note.</p><div class="btns"><button class="btn p" data-a="closeSheet">OK</button></div>`)}
+  about(){sheet(`<h2>Nikhil's Habit Tracker</h2><p>A simple habit tracker. Check off habits each day and watch your habit score grow: every repetition makes a habit stronger and every miss makes it weaker.</p><p>Tip: tap a day to check it, long-press a day to skip it or add a note.</p><div class="btns"><button class="btn p" data-a="closeSheet">OK</button></div>`)}
 };
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;
